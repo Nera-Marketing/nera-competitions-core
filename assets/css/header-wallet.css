@@ -1,0 +1,51 @@
+/**
+ * Header wallet balance chip. Colours come from the theme tokens, so a child theme
+ * restyles it by overriding these variables or the classes below.
+ */
+.nera-header-wallet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text-primary, inherit);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.nera-header-wallet__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 34px;
+  padding: 0 0.75rem 0 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--color-primary, currentColor) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary, currentColor) 8%, transparent);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.nera-header-wallet__icon {
+  flex: none;
+  color: var(--color-primary, currentColor);
+}
+
+.nera-header-wallet:hover .nera-header-wallet__pill,
+.nera-header-wallet:focus-visible .nera-header-wallet__pill {
+  border-color: var(--color-primary, currentColor);
+}
+
+.nera-header-wallet:focus-visible {
+  outline: 2px solid var(--color-primary, currentColor);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+@media (max-width: 359px) {
+  .nera-header-wallet__pill {
+    gap: 0.3rem;
+    padding: 0 0.55rem 0 0.45rem;
+  }
+}

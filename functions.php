@@ -1280,6 +1280,9 @@ require_once get_template_directory() . '/inc/catalog-order.php';
 require_once get_template_directory() . '/inc/acf/postal-entry/acf-postal-entry.php';
 require_once get_template_directory() . '/inc/helpers/postal-entry.php';
 
+// Header wallet balance (TeraWallet); defines the setting merged into the WooCommerce settings below
+require_once get_template_directory() . '/inc/wallet-balance.php';
+
 // ACF WooCommerce Settings
 require_once get_template_directory() . '/inc/acf/woocommerce/acf-woocommerce.php';
 

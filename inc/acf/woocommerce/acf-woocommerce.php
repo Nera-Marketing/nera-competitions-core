@@ -595,6 +595,19 @@ if (function_exists('acf_add_local_field_group')) {
     $woocommerce_fields = array_merge($woocommerce_fields, nera_pct_cap_settings_fields());
   }
 
+  // "Header wallet balance" switch (inc/wallet-balance.php). A plain top-level toggle (no
+  // accordion of its own), placed right after the winner name option, above the accordions.
+  if (function_exists('nera_wallet_balance_settings_fields')) {
+    $wallet_pos = count($woocommerce_fields);
+    foreach ($woocommerce_fields as $i => $wc_field) {
+      if (($wc_field['key'] ?? '') === 'field_nera_show_automatic_winner_card_first_initial') {
+        $wallet_pos = $i + 1;
+        break;
+      }
+    }
+    array_splice($woocommerce_fields, $wallet_pos, 0, nera_wallet_balance_settings_fields());
+  }
+
   // "Auto end date": switch and number of days between start and end (inc/auto-end-date.php).
   if (function_exists('nera_auto_end_settings_fields')) {
     $woocommerce_fields = array_merge($woocommerce_fields, nera_auto_end_settings_fields());

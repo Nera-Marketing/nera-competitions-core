@@ -96,6 +96,9 @@ $cta_secondary_logged_in_url = function_exists('wc_get_account_endpoint_url') ? 
 
       <!-- CTA Buttons -->
       <div class="hidden lg:flex items-center gap-4">
+        <!-- Wallet balance (Theme Settings > WooCommerce; logged-in only) -->
+        <?php echo function_exists('nera_header_wallet_html') ? nera_header_wallet_html() : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+
         <!-- Cart Button -->
         <?php if (function_exists('wc_get_cart_url')): ?>
           <a href="<?php echo esc_url(wc_get_cart_url()); ?>"
@@ -152,6 +155,7 @@ $cta_secondary_logged_in_url = function_exists('wc_get_account_endpoint_url') ? 
 
       <!-- Mobile: Cart + Hamburger -->
       <div class="flex lg:hidden items-center gap-1">
+        <?php echo function_exists('nera_header_wallet_html') ? nera_header_wallet_html() : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         <?php if (function_exists('wc_get_cart_url')): ?>
           <a href="<?php echo esc_url(wc_get_cart_url()); ?>"
             class="relative text-text-secondary hover:text-primary transition-colors p-2" aria-label="View Cart">
