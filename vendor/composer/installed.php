@@ -3,7 +3,7 @@
         'name' => 'nera/competitions-standard',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '1d593d7520864f75b3f43491f5013b892ff4288b',
+        'reference' => '2ae33af16a6d0652ff4b5128a87ac41a5551b492',
         'type' => 'wordpress-theme',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'nera/competitions-standard' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '1d593d7520864f75b3f43491f5013b892ff4288b',
+            'reference' => '2ae33af16a6d0652ff4b5128a87ac41a5551b492',
             'type' => 'wordpress-theme',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
