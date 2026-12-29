@@ -750,11 +750,27 @@ do_action('nera_purchase_card_before_enter_form', $product, $args);
         <input type="hidden" name="quantity" value="1" data-quantity-hidden />
       <?php endif; ?>
 
-      <?php if (function_exists('nera_render_component')) { nera_render_component('AddToCartButton', [
+      <?php
+      // With a skill question the button stays off until the page script is running and an
+      // answer is chosen. Until then a tap would send the form without an answer.
+      $requires_answer = $has_qa && $qa_can_display;
+      if (function_exists('nera_render_component')) { nera_render_component('AddToCartButton', [
         'product_id'       => $product_id,
         'is_expired'       => $is_expired,
         'is_manual_ticket' => $is_manual_ticket,
-      ]); } ?>
+        'requires_answer'  => $requires_answer,
+      ]); }
+      ?>
+
+      <?php if ($requires_answer) : ?>
+        <?php /* x-show="false": visible in the plain HTML, hidden as soon as Alpine starts, so it only shows when the script is slow or failed. */ ?>
+        <p class="nera-qa-pending-note text-sm text-text-secondary text-center mt-3" role="status" x-show="false">
+          <?php esc_html_e('Loading the question… If it does not appear, please refresh the page.', 'nera-competitions'); ?>
+        </p>
+        <p class="nera-qa-choose-note text-sm text-text-secondary text-center mt-3" role="status" x-cloak x-show="!selectedAnswer">
+          <?php esc_html_e('Choose an answer above to enter.', 'nera-competitions'); ?>
+        </p>
+      <?php endif; ?>
 
     </form>
   </div>

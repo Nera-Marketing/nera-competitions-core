@@ -1173,6 +1173,26 @@ function nera_get_submitted_question_answer_id(): string
 }
 
 /**
+ * Whether an answer key is one of this product's answers.
+ *
+ * The plugin quietly ignores a key it does not know and adds the tickets with no answer
+ * saved, so an unknown key counts as no answer at all.
+ *
+ * @param WC_Product $product    Lottery product.
+ * @param string     $answer_key Submitted answer key.
+ */
+function nera_is_known_skill_question_answer($product, string $answer_key): bool
+{
+  if ($answer_key === '' || !is_object($product) || !method_exists($product, 'get_answers')) {
+    return false;
+  }
+
+  $answers = $product->get_answers();
+
+  return is_array($answers) && array_key_exists($answer_key, $answers);
+}
+
+/**
  * Whether this lottery product requires a skill question answer before add to cart.
  *
  * @param WC_Product|null $product Product object.
@@ -1295,8 +1315,12 @@ function nera_validate_skill_question_answer_add_to_cart($passed, $product_id, $
   }
 
   $answer_key = nera_get_submitted_question_answer_id();
-  if ($answer_key === '') {
-    return $passed;
+  if (!nera_is_known_skill_question_answer($product, $answer_key)) {
+    // No usable answer. The plugin lets an empty or unknown answer through and only
+    // cancels the tickets once the order is paid, so the entry is refused here.
+    wc_add_notice(nera_get_skill_question_missing_answer_message(), 'error');
+
+    return false;
   }
 
   if (!nera_is_submitted_skill_question_answer_incorrect($product, $answer_key)) {
@@ -1308,6 +1332,105 @@ function nera_validate_skill_question_answer_add_to_cart($passed, $product_id, $
   return false;
 }
 add_filter('woocommerce_add_to_cart_validation', 'nera_validate_skill_question_answer_add_to_cart', 15, 3);
+
+/**
+ * User-facing message when an entry is sent without choosing an answer.
+ */
+function nera_get_skill_question_missing_answer_message(): string
+{
+  $theme_default = __('Please choose an answer to the question before adding tickets to your basket.', 'nera-competitions');
+
+  $lfw_message = get_option('lty_settings_question_answer_alert_error_message', '');
+  $message     = is_string($lfw_message) && $lfw_message !== '' ? $lfw_message : $theme_default;
+
+  /**
+   * Filter the message shown when tickets are added without an answer.
+   *
+   * @param string $message Message text.
+   */
+  return (string) apply_filters('nera_skill_question_missing_answer_message', $message);
+}
+
+/**
+ * Whether this add-to-cart request is for a question product and sent no answer.
+ */
+function nera_skill_question_answer_is_missing(int $product_id): bool
+{
+  $product = $product_id ? wc_get_product($product_id) : null;
+
+  return nera_product_requires_skill_question_answer($product)
+    && !nera_is_known_skill_question_answer($product, nera_get_submitted_question_answer_id());
+}
+
+/**
+ * Lucky Dip adds tickets through the plugin's own AJAX actions, which never run
+ * woocommerce_add_to_cart_validation, so the answer is checked here instead.
+ *
+ * Runs before the plugin's handlers (priority 1). It refuses a missing, unknown or wrong
+ * answer, the same as the product page does. The answer travels as `answer`, not
+ * `lty_question_answer_id`.
+ */
+function nera_block_lucky_dip_without_answer(): void
+{
+  // phpcs:disable WordPress.Security.NonceVerification.Missing -- reject-only; the plugin checks the nonce for anything that passes.
+  $product_id = isset($_POST['product_id']) ? absint(wp_unslash($_POST['product_id'])) : 0;
+  $product    = $product_id ? wc_get_product($product_id) : null;
+  if (!nera_product_requires_skill_question_answer($product)) {
+    return;
+  }
+
+  $answer = isset($_POST['answer']) ? (string) wc_clean(wp_unslash($_POST['answer'])) : '';
+  // phpcs:enable WordPress.Security.NonceVerification.Missing
+  if (!nera_is_known_skill_question_answer($product, $answer)) {
+    wp_send_json_error(['error' => nera_get_skill_question_missing_answer_message()]);
+  }
+
+  // Same rule as the product page's add to cart: a wrong answer never reaches the basket.
+  if (nera_is_submitted_skill_question_answer_incorrect($product, $answer)) {
+    wp_send_json_error(['error' => nera_get_skill_question_incorrect_answer_message($product, $answer)]);
+  }
+}
+foreach (['lty_process_lucky_dip', 'lty_regenerate_lucky_dip_add_to_cart'] as $nera_lucky_dip_action) {
+  add_action('wp_ajax_' . $nera_lucky_dip_action, 'nera_block_lucky_dip_without_answer', 1);
+  add_action('wp_ajax_nopriv_' . $nera_lucky_dip_action, 'nera_block_lucky_dip_without_answer', 1);
+}
+unset($nera_lucky_dip_action);
+
+/**
+ * Last line of defence: take any entry with no answer out of the basket.
+ *
+ * Covers every way into the basket (a request that skipped the product page, Lucky Dip,
+ * a basket saved before this check existed) and runs on the cart page and again when the
+ * order is placed, so an entry without an answer can never be paid for.
+ */
+function nera_remove_cart_items_without_answer(): void
+{
+  if (!function_exists('WC') || !WC()->cart) {
+    return;
+  }
+
+  foreach (WC()->cart->get_cart() as $cart_item_key => $cart_item) {
+    $product = wc_get_product((int) ($cart_item['product_id'] ?? 0));
+    if (!nera_product_requires_skill_question_answer($product)) {
+      continue;
+    }
+
+    if (nera_is_known_skill_question_answer($product, (string) ($cart_item['lty_lottery']['answers'] ?? ''))) {
+      continue;
+    }
+
+    WC()->cart->remove_cart_item($cart_item_key);
+    wc_add_notice(
+      sprintf(
+        /* translators: %s: competition name */
+        __('%s was removed from your basket because no answer was chosen. Please choose an answer and add your tickets again.', 'nera-competitions'),
+        $product->get_name()
+      ),
+      'error'
+    );
+  }
+}
+add_action('woocommerce_check_cart_items', 'nera_remove_cart_items_without_answer', 20);
 
 /**
  * Get product gallery images

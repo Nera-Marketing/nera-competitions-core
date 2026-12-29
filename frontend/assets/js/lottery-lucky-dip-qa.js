@@ -125,10 +125,123 @@
       message.hidden = true;
     }
 
+    syncTriggerState();
+
     window.dispatchEvent(
       new CustomEvent('nera-qa-answer-selected', { detail: { answerId: answerId } })
     );
   }
+
+  /**
+   * An answer the server refused, so it is not offered back when the popup reopens.
+   *
+   * @type {string}
+   */
+  var rejectedAnswer = '';
+
+  if (window.jQuery) {
+    window.jQuery(document).ajaxSuccess(function (event, xhr, settings) {
+      var body = settings && 'string' === typeof settings.data ? settings.data : '';
+      if (!/action=lty_(regenerate_lucky_dip_add_to_cart|process_lucky_dip)\b/.test(body)) {
+        return;
+      }
+
+      var response = xhr && xhr.responseJSON;
+      if (response && false === response.success) {
+        var match = /(?:^|&)answer=([^&]*)/.exec(body);
+        rejectedAnswer = match ? decodeURIComponent(match[1]) : '';
+      } else {
+        rejectedAnswer = '';
+      }
+    });
+  }
+
+  /**
+   * Give a freshly rendered popup the answer already chosen for this competition.
+   *
+   * The popup is rebuilt by AJAX every time it opens, so its options start unselected
+   * even though the bridge on the page still holds the answer given last time. The
+   * bridge belongs to the product page, so another competition never sees it and
+   * starts from a blank question. An answer the server just refused is left out.
+   */
+  function restoreRememberedAnswer() {
+    var holder = bridge();
+    var remembered = holder ? holder.value : '';
+    if (!remembered || remembered === rejectedAnswer) {
+      return;
+    }
+
+    document.querySelectorAll('[data-nera-qa-popup]').forEach(function (popup) {
+      if (popup.querySelector('[data-nera-qa-option][data-nera-qa-selected="yes"]')) {
+        return;
+      }
+
+      var match = null;
+      popup.querySelectorAll('[data-nera-qa-option]').forEach(function (option) {
+        if (option.getAttribute('data-nera-qa-option') === remembered) {
+          match = option;
+        }
+      });
+      if (!match) {
+        return;
+      }
+
+      match.setAttribute('data-nera-qa-selected', 'yes');
+      var radio = match.querySelector('input[type="radio"]');
+      if (radio) {
+        radio.checked = true;
+      }
+    });
+  }
+
+  /**
+   * Show the add buttons as unavailable until the popup's question is answered.
+   *
+   * aria-disabled and a dimmed look rather than the `disabled` attribute: a disabled
+   * button swallows the click, and the click is what makes the capture listener below
+   * mark the question as needing an answer. The listener still refuses the add, so the
+   * button is off in every way that matters and still explains itself when tapped.
+   */
+  function syncTriggerState() {
+    restoreRememberedAnswer();
+
+    document.querySelectorAll('[data-nera-qa-popup]').forEach(function (popup) {
+      var chosen = !!popup.querySelector('[data-nera-qa-option][data-nera-qa-selected="yes"]');
+      var asks = !!popup.querySelector('[data-nera-qa-option]');
+
+      popup.querySelectorAll(TRIGGER_SELECTOR).forEach(function (button) {
+        var locked = asks && !chosen;
+        if (locked) {
+          button.setAttribute('aria-disabled', 'true');
+        } else {
+          button.removeAttribute('aria-disabled');
+        }
+        button.classList.toggle('opacity-50', locked);
+        button.classList.toggle('cursor-not-allowed', locked);
+      });
+    });
+  }
+
+  // Popups are inserted after load (the plugin returns them by AJAX), so watch for them.
+  var syncQueued = false;
+  function queueSync() {
+    if (syncQueued) {
+      return;
+    }
+    syncQueued = true;
+    window.requestAnimationFrame(function () {
+      syncQueued = false;
+      syncTriggerState();
+    });
+  }
+
+  if (typeof MutationObserver === 'function') {
+    new MutationObserver(queueSync).observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+    });
+  }
+  queueSync();
 
   document.addEventListener('click', function (event) {
     var target = event.target;
