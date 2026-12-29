@@ -2270,9 +2270,16 @@ function nera_ajax_add_to_cart()
   // theme sold-out check, Woo Wallet restrictions) silently never run.
   $passed_validation = apply_filters('woocommerce_add_to_cart_validation', true, $product_id, $quantity);
   if (!$passed_validation) {
+    // The answer is picked on the competition page. A caller that has no question on
+    // screen (a listing card) is told where to send the customer to answer it.
+    $needs_answer = function_exists('nera_skill_question_answer_is_missing')
+      && nera_skill_question_answer_is_missing($product_id);
+
     wp_send_json([
       'error' => true,
       'message' => nera_resolve_ajax_add_to_cart_error_message($product_id),
+      'needs_answer' => $needs_answer,
+      'product_url' => $needs_answer ? get_permalink($product_id) : '',
     ]);
   }
 

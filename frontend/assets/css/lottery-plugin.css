@@ -672,7 +672,7 @@ body.nera-ticket-dialog-open {
   font-weight: 700;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 8%, white);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
 }
 
@@ -1334,9 +1334,9 @@ body.nera-ticket-dialog-open {
   overflow-y: auto;
   margin: 0;
   padding: 12px;
-  border: 1px solid #eef2f7;
+  border: 1px solid color-mix(in srgb, var(--color-text-primary) 12%, transparent);
   border-radius: 12px;
-  background: #fbfcfe;
+  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
   justify-content: flex-start;
   align-content: flex-start;
 }
